@@ -1,11 +1,11 @@
 {
-  "name": "pandly-cli",
-  "version": "1.0.0",
+  "name": "henry-cli-creator",
+  "version": "1.1.5",
   "description": "A pro CLI for scaffolding Vue.js projects",
   "preferGlobal": true,
   "bin": {
-    "pandly": "bin/pandly",
-    "pandly-create": "bin/pandly-create"
+    "henryly": "bin/henryly",
+    "henryly-create": "bin/henryly-create"
   },
   "script": {
     "postpublish": "git push",
@@ -16,7 +16,7 @@
     "cli",
     "spa"
   ],
-  "author": "Pandly Shen",
+  "author": "henryHeng",
   "license": "ISC",
   "dependencies": {
     "chalk": "^4.0.0",

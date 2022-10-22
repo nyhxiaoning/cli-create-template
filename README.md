@@ -1,9 +1,18 @@
-# Pandly CLI
+# henryly CLI
 
-> A pro CLI for scaffolding Vue.js projects
+> 支持公司各种脚手架快速开发迭代下载
 
-# Usage
+## 参考网上案例测试一下发包，同时封装公司内部脚手架使用快速迭代
 
-`npm install pandly-cli -g`
+### Usage
 
-`pandly create xxx`
+```
+npm i henry-cli-creator -g
+
+henryly create xxx
+
+```
+
+
+### 源码地址
+[源码地址](https://gitee.com/nyhxiaoning/cli-create-template3.0.git)

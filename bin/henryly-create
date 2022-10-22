@@ -1,0 +1,232 @@
+#!/usr/bin/env node
+
+const program = require('commander')
+const chalk = require('chalk')
+const path = require('path')
+const home = require('user-home')
+console.log(home, '---------------home内容展示', "当前的父文件夹就是pandly-cli")
+// TODO:有一个问题，需要确认，就是对于相关的bin放入之后，为什么需要全局做一下安装，本地局部安装后，为什么bin命令无法生效。
+const exists = require('fs').existsSync
+const inquirer = require('inquirer')
+const ora = require('ora')
+const rm = require('rimraf').sync
+const download = require('download-git-repo')
+
+const checkVersion = require('../lib/check-version')
+const generate = require('../lib/generate')
+const ask = require('../lib/ask')
+
+program
+  .usage('[project-name]')
+  .parse(process.argv)
+
+// 创建项目的目录名
+const rawName = program.args[0]
+// true则表示没写或者'.'，即在当前目录下构建
+const inPlace = !rawName || rawName === '.'
+// 如果是在当前目录下构建，则创建项目名为当前目录名；如果不是，创建项目名则为 rawName
+const projectName = inPlace ? path.relative('../', process.cwd()) : rawName
+// 创建项目目录的绝对路径
+const projectPath = path.resolve(projectName || '.')
+// TODO:远程模板下载到本地的路径
+const downloadPath = path.join(home, '.cli-sets-templateA')
+
+const spinner = ora()
+
+process.on('exit', () => {
+  console.log()
+})
+
+// 在当前目录下创建或者创建的目录名已经存在，则进行询问，否则直接执行 run 函数
+if (inPlace || exists(projectPath)) {
+  inquirer.prompt([{
+    type: 'confirm',
+    message: inPlace ? 'Generate project in current directory?' : 'Target directory exists. Do you want to replace it?',
+    name: 'ok'
+  }]).then(answers => {
+    if (answers.ok) {
+      console.log(chalk.yellow('Deleting old project ...'))
+      if (exists(projectPath)) rm(projectPath)
+      run()
+    }
+  }).catch(err => console.log(chalk.red(err.message.trim())))
+} else {
+  run()
+}
+
+// TODO:运行下载个人的模板地址
+function run() {
+  // 先收集用户的输入，再下载模板
+  // TODO:修改为个人的模板,这里不需要ask，使用下面的即可
+  // ask().then(answers => {
+  if (exists(downloadPath)) rm(downloadPath)
+  checkVersion(() => {
+    // 模板的 github 地址为 https://github.com/pandly/vue-pro-template
+    // const officalTemplate = 'pandly/vue-pro-template'
+    // const officalTemplate = 'nyhxiaoning/cli-sets-templateA'
+
+    // downloadAndGenerate(officalTemplate, answers)
+    inquirer
+      .prompt([
+        {
+          type: "list", // 交互类型 -- 单选（无序）
+          message: "请选择需要的脚手架:", // 引导词
+          name: "脚手架工具选择", // 自定义的字段名
+          // 这里设置6个：不可以太多，多了更新旧的，每一个vue最多3个，react最多3个，微前端两个，monorepo一个
+          choices: [
+            "default-vue3-vite-ts-eslint-babel",
+            "vue3-nots-vite-eslint-babel",
+            "vue3-webpack-ts-eslint-babel-废弃",
+            "vue3-webpack-ts-eslint-babel-prettier-autoformat",
+            "vue2-webpack-eslint-babel",
+            "vue2-ts-vite",
+            "vue3-ts-vite-com",
+            "pnpm-monorepo-mul-react-vue-manager",
+            "pnpm create vite",
+            9,
+            10], // 选项列表
+        },
+      ]).then((cliValue) => {
+        console.log("%c💡 vliValie当前的最新打印，用完删除", 'background-color:blue;color:#fff', cliValue);
+        let userInputValue = Object.values(cliValue)[0];//拿出当前的输入分支名
+        // 我选择了哪一个脚手架
+        if (userInputValue === 'pnpm create vite') {
+          // TODO:如果用来别人的脚手架，那么加载pnpm的自定义创建脚手架
+          console.log("%c💡 tagt当前的最新打印，用完删除", 'background-color:blue;color:#fff', targetDir);
+          // execa.commandSync(userInputValue, {
+          //     stdio: 'inherit',
+          //     cwd: targetDir,
+          // })
+          inquirer.prompt([
+            {
+              type: 'input',
+              name: 'mygithub',
+              message: `package name: (${projectName})`,
+              default: projectName,
+            }]).then((cliInput) => {
+              console.log("%c💡 输出github当前的最新打印，用完删除", 'background-color:blue;color:#fff', cliInput);
+              execa.commandSync(cliInput, {
+                cwd: targetDir,
+                stdio: 'inherit'
+              })
+              // execa.commandSync(userInputValue, { shell: true }).stdout.toString('utf-8')
+              console.log("%c💡userInputValue当前的最新打印，用完删除", 'background-color:blue;color:#fff', userInputValue);
+              // 打印结果
+              console.log(`${cliInput} install `);
+            })
+
+        } else {
+          // 请输入远程的github代码仓库地址，只支持https
+          inquirer.prompt([
+            {
+              type: 'input',
+              name: 'mygithub',
+              message: `请输入远程的github代码仓库地址，只支持https`,
+              default: 'https://github.com/nyhxiaoning/cli-sets-templateA.git',
+            }]).then((cliInput) => {
+              download(`direct:${Object.values(cliInput)[0]}#${userInputValue}`, projectName, { clone: true }, err => {
+                if (err) {
+                  spinner.fail()
+                  return
+                }
+                spinner.succeed()
+                inquirer.prompt([
+                  {
+                    type: 'input',
+                    name: 'name',
+                    message: '请输入项目名称'
+                  },
+                  {
+                    type: 'input',
+                    name: 'description',
+                    message: '请输入项目简介'
+                  },
+                  {
+                    type: 'input',
+                    name: 'author',
+                    message: '请输入作者姓名'
+                  },
+                ]).then((answers) => {
+                  const packagePath = `${projectName}/package.json`
+                  const packageContent = fs.readFileSync(packagePath, 'utf-8')
+                  //使用handlebars解析模板引擎
+                  const packageResult = handlebars.compile(packageContent)(answers)
+                  //将解析后的结果重写到package.json文件中
+                  fs.writeFileSync(packagePath, packageResult)
+                  console.log(chalk.yellow('初始化模板成功，请注意选择好包下载工具'))
+                  // TODO:增加下载之前是否驶入配置淘宝镜像路径
+                  // TODO:一些代理的electron的常见路径。
+                  // 如何快速将一些内容输出
+                  // TODO:选择使用什么工具下载
+                  // - [完成]
+                  inquirer
+                    .prompt([
+                      {
+                        type: "list", // 交互类型 -- 单选（无序）
+                        message: "请选择一种包下载工具:", // 引导词
+                        name: "包下载工具选择", // 自定义的字段名
+                        choices: ["npm", "yarn", "pnpm"], // 选项列表
+                      },
+                    ])
+                    .then((answers) => {
+                      console.log("%c💡answers 输出当前的最新打印，用完删除", 'background-color:blue;color:#fff', answers);
+                      let execCmd = ""
+                      if (Object.values(answers)[0] === 'yarn') {
+                        execCmd = "yarn"
+                      } else if (Object.values(answers)[0] === 'npm') {
+                        execCmd = "npm install"
+                      } else {
+                        execCmd = "pnpm install"
+                      }
+                      execa.commandSync(execCmd, {
+                        stdio: 'inherit',
+                        cwd: targetDir,
+                      })
+                      console.log("%c💡 execmd当前的最新打印，用完删除", 'background-color:blue;color:#fff', execCmd);
+                      // 打印结果
+                      console.log(`${answers} install `);
+                    });
+                })
+              })
+              // execa.commandSync(userInputValue, { shell: true }).stdout.toString('utf-8')
+            })
+          // TODO:否则使用当前自己之前的各种脚手架
+          // "default-vue3-vite-ts-eslint-babel",---默认最新的vite+vue3+ts最新配置
+          // "vue3-nots-vite-eslint-babel",------默认最新的vite+vue3最新配置
+          // "vue3-webpack-ts-eslint-babel",---默认使用vue3+webpack+eslint+babel+ts
+          // "vue2-webpack-eslint-babel",---默认使用vue2+webpack+eslint+babel
+          // "vue2-ts-vite",---默认使用vue2+ts+vite的配置
+          // "vue3-ts-vite-com",---默认最新的vite+vue3+ts最新lib库框架
+          // "pnpm-monorepo-mul-react-vue-manager",---monorepo框架管理所有的项目复用
+          // "pnpm create vite",使用自定义创建新的脚手架
+
+        }
+
+        // TODO:handlebars模版引擎解析用户输入的信息存在package.json
+        //   const jsonPath = `${targetDir}/package.json`
+        //   const jsonContent = fs.readFileSync(jsonPath, 'utf-8')
+        //   const jsonResult = handlebars.compile(jsonContent)(projectInfo)
+        //   fs.writeFileSync(jsonPath, jsonResult)
+
+        // 新建工程装包
+
+
+      })
+
+    // })
+  })
+}
+
+function downloadAndGenerate(officialTemplate, answers) {
+  spinner.start('Downloading template ...')
+  download(officialTemplate, downloadPath, { clone: false }, err => {
+    if (err) {
+      spinner.fail('Failed to download repo ' + officialTemplate + ': ' + err.message.trim())
+    } else {
+      spinner.succeed('Successful download template!')
+      generate(projectName, downloadPath, projectPath, answers)
+    }
+  })
+}
+
+
