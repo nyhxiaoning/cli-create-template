@@ -12,9 +12,9 @@
 ### Usage
 
 ```
-npm i henry-cli-creator -g
+npm i henryly-create -g
 
-henryly create xxx
+npx henryly-create
 
 ```
 
